@@ -3,6 +3,7 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -30,6 +31,9 @@ const ALERTS = {
 
 export class Server {
 	port = 0;
+	/** How busy the processor is, in per cent, as a made-up program for sensors tells the server. */
+	load = 41;
+	#sensors;
 	#scratch = mkdtempSync(join(tmpdir(), "sidegrid-deck-"));
 	#folder = join(this.#scratch, "data");
 	#temp = join(this.#scratch, "temp");
@@ -49,8 +53,21 @@ export class Server {
 		return `http://127.0.0.1:${this.port}`;
 	}
 
+	async #startSensors() {
+		this.#sensors = createServer((_request, answer) => {
+			const load = { value: this.load, unit: "%", name: "CPU Load", source: "infopanel" };
+			answer.writeHead(200, { "content-type": "application/json" });
+			answer.end(JSON.stringify({ timestamp: Date.now(), sensors: { "system.cpu.load": load } }));
+		});
+		this.#sensors.listen(0, "127.0.0.1");
+		await once(this.#sensors, "listening");
+		const address = `http://127.0.0.1:${this.#sensors.address().port}`;
+		writeFileSync(join(this.#folder, "state/settings.json"), JSON.stringify({ format: 1, network: { data: { address } } }));
+	}
+
 	async start() {
-		const env = { ...process.env, SIDEGRID_DATA_DIR: this.#folder, SIDEGRID_PORT: String(this.port), SIDEGRID_SOURCES: "clock" };
+		if (!this.#sensors) await this.#startSensors();
+		const env = { ...process.env, SIDEGRID_DATA_DIR: this.#folder, SIDEGRID_PORT: String(this.port), SIDEGRID_SOURCES: "clock,sensor-api" };
 		delete env.SIDEGRID_TOUCH;
 		this.#server = spawn(PROGRAM, { env: { ...env, TEMP: this.#temp, TMP: this.#temp }, stdio: ["ignore", "pipe", "ignore"] });
 		const ended = once(this.#server, "exit").then(([code]) => Promise.reject(new Error(`the server ended with ${code}`)));
@@ -69,6 +86,7 @@ export class Server {
 
 	async remove() {
 		if (this.#server?.exitCode === null && this.#server.signalCode === null) await this.kill();
+		this.#sensors?.close().closeAllConnections();
 		rmSync(this.#scratch, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 	}
 

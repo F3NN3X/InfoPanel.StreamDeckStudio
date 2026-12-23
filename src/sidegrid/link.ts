@@ -3,6 +3,7 @@
 import { atPort, placeOf, USUAL } from "./address";
 import { Events, type Said } from "./events";
 import { mutedFor, toldOf, type Change, type Told } from "./told";
+import { Values } from "./values";
 
 /** What the Stream Deck app keeps for the plugin. The key is never told to anything but the place it came from, and never logged. */
 export type Kept = {
@@ -60,6 +61,7 @@ export class Link {
 	status: Status = "starting";
 	/** The last that was told. It stays when Sidegrid is gone, for the lists in the settings. */
 	told: Told | undefined;
+	readonly values = new Values(() => this.changed());
 	/** More about `gone`, in a sentence. */
 	why = NO_ANSWER;
 	waiting: Waiting | undefined;
@@ -96,6 +98,7 @@ export class Link {
 		this.waiting = undefined;
 		this.trouble = undefined;
 		this.told = undefined;
+		this.values.list = [];
 		this.again();
 	}
 
@@ -227,11 +230,10 @@ export class Link {
 		};
 		try {
 			within(ANSWERS);
-			const answer = await fetch(`${this.address}/api/control/live`, {
-				headers: bearer(this.key ?? ""),
-				redirect: "error",
-				signal: AbortSignal.any([stop, dead.signal]),
-			});
+			const { address } = this;
+			const headers = bearer(this.key ?? "");
+			const ended = AbortSignal.any([stop, dead.signal]);
+			const answer = await fetch(`${address}/api/control/live`, { headers, redirect: "error", signal: ended });
 			const port = movedTo(answer);
 			if (port) return { port };
 			if (!answer.ok) {
@@ -243,7 +245,11 @@ export class Link {
 			let every = ANSWERS;
 			for await (const piece of answer.body.pipeThrough(new TextDecoderStream())) {
 				for (const said of events.take(piece)) {
-					if (said.event === "open") every = Number(JSON.parse(said.data).every) || every;
+					if (said.event === "open") {
+						const open = JSON.parse(said.data) as { every?: number; connection?: string };
+						every = Number(open.every) || every;
+						this.values.begin({ address, headers, ended, connection: open.connection });
+					}
 					const end = this.hear(said, isGood);
 					if (end) return end;
 				}
@@ -259,6 +265,7 @@ export class Link {
 	private hear({ event, data }: Said, isGood: () => void): End | undefined {
 		if (event === "pair") return "away";
 		if (event === "moved") return { port: Number(JSON.parse(data).to) };
+		if (event === "values") this.values.hear(data);
 		const told = event === "state" ? toldOf(data) : undefined;
 		if (told) {
 			isGood();

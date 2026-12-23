@@ -32,6 +32,15 @@ export interface Face {
 	locked?: boolean;
 }
 
+/** A value to read: no icon, and as large as it fits. */
+export interface Reading {
+	title: string;
+	value: string;
+	unit?: string;
+	/** A bar below, so full from 0 to 1. */
+	bar?: number;
+}
+
 const SIZE = 144;
 const WIDE = 130;
 
@@ -61,7 +70,48 @@ const PLACES = [
 	{ size: 38, top: 12, lines: [78, 101, 128] },
 ];
 
-export function draw(face: Face): string {
+const picture = (parts: string[]): string =>
+	`<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}">${parts.join("")}</svg>`;
+
+/** One line for as long as that is large enough to read, else several. */
+function valueLines(text: string, height: number): { lines: string[]; size: number } {
+	const one = fit(text, WIDE, Math.min(60, Math.floor(height * 0.85)), 26);
+	if (one.text === text) return { lines: [text], size: one.size };
+	if (/\s/.test(text)) return { lines: wrap(text, 11, height > 80 ? 3 : 2), size: 20 };
+	const small = fit(text, WIDE, 26, 14);
+	return { lines: [small.text], size: small.size };
+}
+
+function drawReading({ title, value, unit, bar }: Reading): string {
+	const parts = [`<rect width="${SIZE}" height="${SIZE}" fill="${COLORS.card}"/>`];
+	const one = fit(title, WIDE, 18, 16);
+	const titles = one.text === title.trim() ? [one.text] : wrap(title, 14, 2);
+	titles.forEach((line, i) => {
+		parts.push(textEl(line, { x: SIZE / 2, y: 25 + 18 * i, size: one.size, fill: COLORS.label, weight: 500 }));
+	});
+	const top = 12 + 18 * titles.length;
+	const bottom = 136 - (bar === undefined ? 0 : 18) - (unit ? 22 : 0);
+	const { lines, size } = valueLines(value, bottom - top);
+	const step = size * 1.2;
+	lines.forEach((line, i) => {
+		const y = (top + bottom) / 2 + size * 0.36 + (i - (lines.length - 1) / 2) * step;
+		parts.push(textEl(line, { x: SIZE / 2, y: Math.round(y), size, fill: COLORS.text, weight: 700 }));
+	});
+	if (unit) {
+		const { text, size: small } = fit(unit, WIDE, 20, 14);
+		parts.push(textEl(text, { x: SIZE / 2, y: bottom + 14, size: small, fill: COLORS.accent }));
+	}
+	if (bar !== undefined) {
+		const place = 'x="16" y="124" height="8" rx="4"';
+		parts.push(`<rect ${place} width="112" fill="${COLORS.track}"/>`);
+		const width = Math.round(112 * bar);
+		if (width > 0) parts.push(`<rect ${place} width="${width}" fill="${COLORS.accent}"/>`);
+	}
+	return picture(parts);
+}
+
+export function draw(face: Face | Reading): string {
+	if ("value" in face) return drawReading(face);
 	const tone = TONES[face.tone ?? "plain"];
 	const { lines, size } = linesOf(face.text);
 	const place = PLACES[lines.length - 1 + (face.small ? 1 : 0)] ?? PLACES[0]!;
@@ -81,5 +131,5 @@ export function draw(face: Face): string {
 		const small = fit(face.small, WIDE, 18, 14);
 		parts.push(textEl(small.text, { x: SIZE / 2, y: place.lines[lines.length]!, size: small.size, fill: tone.small, weight: 500 }));
 	}
-	return `<svg xmlns="http://www.w3.org/2000/svg" width="${SIZE}" height="${SIZE}" viewBox="0 0 ${SIZE} ${SIZE}">${parts.join("")}</svg>`;
+	return picture(parts);
 }

@@ -56,6 +56,7 @@ before(async () => {
 	deck.put("dial", "dim-dial", { display });
 	deck.put("island", "island", { display });
 	deck.put("agents", "agents");
+	deck.put("value", "value", { value: "cpu.load" });
 });
 
 after(async () => {
@@ -161,12 +162,48 @@ test("each key does what it says, and shows it", { timeout: 60_000 }, async () =
 	deck.press("agents");
 });
 
+const mayRead = async (reads) => {
+	const { remotes } = await server.ask("GET", "/api/remotes");
+	await server.ask("PUT", `/api/remotes/${remotes[0].id}`, { reads });
+};
+
+test("a value is shown once it may be read, and follows it", { timeout: 60_000 }, async () => {
+	await deck.shows("value", "May not read values See settings");
+	deck.openSettings("value");
+	deck.ask("value", { event: "connection" });
+	await deck.until(() => deck.told.get("connection").values === "refused", "that the settings say so");
+	await mayRead(true);
+	await deck.shows("value", "Processor load 41 %");
+	await deck.until(() => deck.told.get("connection").values === undefined, "that the settings say so no more");
+	await deck.until(() => deck.told.get("values")?.items.some(({ children }) => children.some(({ value }) => value === "cpu.load")), "the list");
+	server.load = 64.4;
+	await deck.shows("value", "Processor load 64 %");
+	deck.set("value", { value: " cpu.load ", title: "Busy", decimals: "1", high: "100", page: "photos" });
+	await deck.shows("value", "Busy 64.4 %");
+	assert.match(deck.keys.get("value").image, /width="72" fill="#5aa9ff"/, "the bar is as full");
+	deck.press("value");
+	await is("page", "photos");
+	deck.press("back");
+	await is("page", "game");
+	deck.set("value", { value: "no.such.value" });
+	await deck.shows("value", "No value now no.such.value");
+	deck.set("value", { value: "cpu.load" });
+	await deck.shows("value", "Processor load 64 %");
+	await mayRead(false);
+	await deck.shows("value", "May not read values See settings");
+	await mayRead(true);
+	await deck.shows("value", "Processor load 64 %");
+	deck.openSettings("page");
+});
+
 test("it comes back when the server does, and after a start of its own", { timeout: 90_000 }, async () => {
 	await server.kill();
 	await deck.shows("page", "No Sidegrid See settings");
 	deck.press("page");
 	await server.start();
 	await deck.shows("page", "Game Desk", 40_000);
+	server.load = 12;
+	await deck.shows("value", "Processor load 12 %");
 	await deck.stopPlugin();
 	await deck.startPlugin();
 	await deck.shows("page", "Game Desk");
@@ -246,5 +283,97 @@ test("it goes on asking where its key is not known for a while", { timeout: 60_0
 		await deck.shows("page", "Game Desk", 20_000);
 	} finally {
 		other.close().closeAllConnections();
+	}
+});
+
+/** A made-up server that gives values, and writes down what it is asked. `gives`: whether it is new enough for them. */
+async function givesValues(told, gives = true) {
+	const made = { asked: [], most: 0, lines: 0, now: {}, list: [] };
+	let waiting = 0;
+	let live;
+	const say = (event, data) => live.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+	made.tell = (values) => {
+		Object.assign(made.now, values);
+		say("values", { values });
+	};
+	made.end = () => live.end();
+	const http = createServer(async (request, answer) => {
+		const no = (status, code) => answer.writeHead(status, { "content-type": "application/json" }).end(JSON.stringify({ error: { code, say: "No." } }));
+		if (request.url === "/api/control/live") {
+			live = answer.writeHead(200, { "content-type": "text/event-stream" });
+			made.lines++;
+			say("open", { version: 1, every: 10_000, ...(gives && { connection: `line-${made.lines}` }) });
+			return say("state", told);
+		}
+		if (!gives) return no(404, "missing");
+		if (request.url === "/api/control/values") return answer.writeHead(200).end(JSON.stringify({ values: made.list }));
+		let body = "";
+		for await (const piece of request) body += piece;
+		made.most = Math.max(made.most, ++waiting);
+		await new Promise((done) => setTimeout(done, 60));
+		waiting--;
+		const { names } = JSON.parse(body);
+		made.asked.push([request.url.split("/").at(-2), names]);
+		answer.writeHead(204).end();
+		if (names.length > 0) say("values", { values: Object.fromEntries(names.map((name) => [name, made.now[name] ?? null])) });
+	});
+	http.listen(0, "127.0.0.1");
+	await once(http, "listening");
+	made.address = `http://127.0.0.1:${http.address().port}`;
+	made.close = () => http.close().closeAllConnections();
+	return made;
+}
+
+test("only the values of keys that are seen are asked for, all at once, and again on a new connection", { timeout: 60_000 }, async () => {
+	const told = { ...(await server.ask("GET", "/api/control")), muted: undefined };
+	const made = await givesValues(told);
+	const old = await givesValues(told, false);
+	const last = () => JSON.stringify(made.asked.at(-1));
+	const asks = (line, names) => deck.until(() => last() === JSON.stringify([line, names]), `${line} ${names}, and not ${last()}`);
+	made.list = [{ name: "net.down", title: "Download", from: "This PC", type: "number", unit: "B/s" }];
+	made.now = { "net.down": 12_345_678, "obs.recording": true, services: [1, 2, 3], washer: "rinsing" };
+	try {
+		deck.put("down", "value", { value: "net.down" });
+		deck.put("same", "value", { value: "net.down", title: "Same" });
+		deck.put("recording", "value", { value: "obs.recording" });
+		deck.put("list", "value", { value: "services" });
+		deck.put("wrong", "value", { value: "two words" });
+		deck.put("empty", "value");
+		deck.ask("page", { event: "address", address: made.address });
+		await asks("line-1", ["cpu.load", "net.down", "obs.recording", "services"]);
+		await deck.shows("down", "Download 12.3 MB/s");
+		await deck.shows("same", "Same 12.3 MB/s");
+		await deck.shows("recording", "obs.recording On");
+		await deck.shows("list", "services 3");
+		await deck.shows("wrong", "Not a name See settings");
+		await deck.shows("empty", "Choose a value See settings");
+		await deck.shows("value", "No value now cpu.load");
+
+		// What reads the same isn't drawn again, and what changes often isn't drawn each time.
+		const { draws } = deck.keys.get("down");
+		made.tell({ "net.down": 12_345_999, "obs.recording": false });
+		await deck.shows("recording", "obs.recording Off");
+		assert.equal(deck.keys.get("down").draws, draws);
+		for (let i = 1; i <= 50; i++) made.tell({ "net.down": i * 1e6 });
+		await deck.shows("down", "Download 50.0 MB/s");
+		assert.ok(deck.keys.get("down").draws - draws < 10, "it isn't drawn fifty times");
+
+		deck.take("recording");
+		deck.take("list");
+		deck.put("washer", "value", { value: "washer" });
+		await asks("line-1", ["cpu.load", "net.down", "washer"]);
+		await deck.shows("washer", "washer rinsing");
+		assert.equal(made.most, 1, "one request at a time");
+
+		made.end();
+		await asks("line-2", ["cpu.load", "net.down", "washer"]);
+
+		deck.ask("page", { event: "address", address: old.address });
+		await deck.shows("down", "Sidegrid is too old See settings");
+		deck.ask("page", { event: "address", address: server.address });
+		// It was let in anew meanwhile, and nobody has let it read values since.
+		await deck.shows("value", "May not read values See settings");
+	} finally {
+		for (const one of [made, old]) one.close();
 	}
 });
