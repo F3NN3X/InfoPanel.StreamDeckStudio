@@ -179,7 +179,7 @@ const reload: Kind = {
 	needsDisplay: true,
 	saysDone: true,
 	face: () => ({ icon: "reload", text: "Load again" }),
-	press: () => ({ reload: true }),
+	press: ({ displays }) => (displays.some((one) => one.connected) ? { reload: true } : undefined),
 };
 
 const dim: Kind = {

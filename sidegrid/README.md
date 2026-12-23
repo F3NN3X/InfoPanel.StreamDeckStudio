@@ -31,12 +31,13 @@ To end it, press **Send away** beside the remote, under **Screens** in Sidegrid.
 | Alerts | How many alerts nobody has seen, or that they are muted | Says that you have seen them |
 | Test an alert | The alert | Tries it out |
 | Mute the alerts | For how long, or how long still | Mutes them, or ends that |
-| Load again | Which display | Has its page load again |
+| Load again | Its name | Has the page of a display load again. Needs a display that is connected |
 | Dim | How bright it is | Goes between dark and bright. You choose how much both are |
 | Island | Whether the island is shown | Shows or hides it |
 | Agents | How many requests of coding agents wait | Nothing. You answer them on a display, or in Sidegrid |
 
 On a Stream Deck +, **Brightness** is a dial: turn it to change how bright a display is, and press it to go between dark and bright.
+For all displays, turning it makes them all as bright as each other.
 
 Most keys can be for one display or for all. With several displays, a key says which one it is for. A small lock in the corner says
 that the page is locked, so a press can't turn it. A yellow sign after a press says that it couldn't be done.

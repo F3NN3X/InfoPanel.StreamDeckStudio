@@ -21,7 +21,11 @@ const MINUTES: Item[] = [
 ];
 
 const LISTS: Record<string, (told: Told | undefined, settings: Settings) => Item[]> = {
-	displays: (told) => [{ label: "All displays", value: "" }, ...(told?.displays ?? []).map(({ id, title }) => ({ label: title, value: id }))],
+	displays: (told, { display }) => [
+		{ label: "All displays", value: "" },
+		...(told?.displays ?? []).map(({ id, title }) => ({ label: title, value: id })),
+		...(told && display && chosen(told, display).length === 0 ? [{ label: "A display that is gone", value: display }] : []),
+	],
 	pages: (told, { display }) => (told ? pagesOf(chosen(told, display)) : []).map(({ id, title }) => ({ label: title, value: id })),
 	screens: (told) => [
 		{ label: "The display's own screen", value: "own" },

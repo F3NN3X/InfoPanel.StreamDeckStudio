@@ -35,6 +35,8 @@ export class Server {
 	#temp = join(this.#scratch, "temp");
 	#server;
 	#token;
+	/** The answer that goes on for as long as the display is connected. */
+	#page;
 
 	constructor() {
 		mkdirSync(join(this.#folder, "state"), { recursive: true });
@@ -59,6 +61,7 @@ export class Server {
 	}
 
 	async kill() {
+		await this.#page?.body.cancel().catch(() => {});
 		const ended = once(this.#server, "exit");
 		this.#server.kill();
 		await ended;
@@ -81,10 +84,14 @@ export class Server {
 		return text ? JSON.parse(text) : undefined;
 	}
 
-	/** Lets a display in, as somebody does who types its code. */
+	/** Lets a display in, as somebody does who types its code, and has it connected as its page would. */
 	async addDisplay(title, screen) {
-		const { code } = await this.ask("POST", "/api/pair");
-		return (await this.ask("POST", "/api/displays/pair", { code, title, screen })).id;
+		const { code, secret } = await this.ask("POST", "/api/pair");
+		const { id } = await this.ask("POST", "/api/displays/pair", { code, title, screen });
+		const { key } = await this.ask("GET", "/api/pair", undefined, secret);
+		this.#page = await fetch(`${this.address}/api/live`, { headers: { Authorization: `Bearer ${key}` } });
+		if (!this.#page.ok) throw new Error(`/api/live: ${this.#page.status} ${await this.#page.text()}`);
+		return id;
 	}
 
 	async display(id) {

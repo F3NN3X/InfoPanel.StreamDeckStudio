@@ -223,3 +223,28 @@ test("it follows to another port, and doesn't believe a dead connection", { time
 		for (const made of [silent, left]) made.close().closeAllConnections();
 	}
 });
+
+test("it goes on asking where its key is not known for a while", { timeout: 60_000 }, async () => {
+	const told = { ...(await server.ask("GET", "/api/control")), muted: undefined };
+	const { key } = deck.global;
+	let asked = 0;
+	const other = createServer((_request, answer) => {
+		if (++asked === 1) {
+			answer.writeHead(401, { "content-type": "application/json" });
+			answer.end(JSON.stringify({ error: { code: "paired", say: "It isn't known here." } }));
+			return;
+		}
+		answer.writeHead(200, { "content-type": "text/event-stream" });
+		answer.write(`event: open\ndata: {"version":1,"every":10000}\n\nevent: state\ndata: ${JSON.stringify(told)}\n\n`);
+	});
+	other.listen(0, "127.0.0.1");
+	await once(other, "listening");
+	try {
+		deck.ask("page", { event: "address", address: `http://127.0.0.1:${other.address().port}` });
+		await deck.shows("page", "Sent away See settings");
+		assert.equal(deck.global.key, key);
+		await deck.shows("page", "Game Desk", 20_000);
+	} finally {
+		other.close().closeAllConnections();
+	}
+});

@@ -86,7 +86,7 @@ export class Link {
 	/** Another address. The key stays with the one it came from, and is used again when that is back. */
 	moveTo(address: string): void {
 		if (address === this.address) return;
-		this.save({ ...this.kept, address });
+		this.save({ ...this.kept, address, away: undefined });
 		this.pairs?.abort();
 		this.waiting = undefined;
 		this.trouble = undefined;
@@ -191,10 +191,16 @@ export class Link {
 				tries = 0;
 			}).catch((): End => ({ why: NO_ANSWER }));
 			if (stop.aborted) return;
-			if (end === "away" || end === "unknown") {
-				if (end === "away") this.save({ address: this.kept.address, away: true });
+			if (end === "away") {
+				this.save({ address: this.kept.address, away: true });
 				this.be("away");
 				return;
+			}
+			if (end === "unknown") {
+				// Another Sidegrid may be at this port for a while, and the one that gave the key comes back.
+				this.be("away");
+				await this.pause(backoffDelay(tries++), stop);
+				continue;
 			}
 			if ("port" in end) {
 				this.save({ ...this.kept, address: atPort(this.address, end.port) });
