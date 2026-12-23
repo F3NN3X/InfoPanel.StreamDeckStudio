@@ -6,6 +6,8 @@ alerts, control the kiosk displays, follow your coding agents and show live Info
 Keys are drawn in Studio's own theme colours with its page icons. Changes per version are in
 [CHANGELOG.md](CHANGELOG.md).
 
+The plugin for Sidegrid 2.0 is another one, and isn't released yet: [sidegrid/README.md](sidegrid/README.md).
+
 ## Requirements
 
 - Windows 10 or later, Stream Deck 7.1 or later. The page cycler and sensor dial need a Stream Deck +.

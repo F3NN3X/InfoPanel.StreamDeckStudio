@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<title>Sidegrid</title>
+		<meta charset="utf-8" />
+		<link rel="stylesheet" href="settings.css" />
+		<script src="sdpi-components.js"></script>
+	</head>
+	<body>
+		<!-- Each part is only shown for the keys in "data-for". All are here from the start: the library gives them the settings only once. -->
+		<div data-for="page next back screen lock alerts reload dim dim-dial island" hidden>
+			<sdpi-item label="Display">
+				<sdpi-select setting="display" datasource="displays" loading="…" placeholder="All displays" hot-reload></sdpi-select>
+			</sdpi-item>
+		</div>
+		<div data-for="page" hidden>
+			<sdpi-item label="Page">
+				<sdpi-select setting="page" datasource="pages" loading="…" placeholder="Choose a page" hot-reload></sdpi-select>
+			</sdpi-item>
+			<p>These are the pages of the screen that is shown now.</p>
+		</div>
+		<div data-for="screen" hidden>
+			<sdpi-item label="Screen">
+				<sdpi-select setting="screen" datasource="screens" loading="…" placeholder="Choose a screen" hot-reload></sdpi-select>
+			</sdpi-item>
+			<p>The screen stays until Sidegrid starts again. The display's own screen is the one you gave it in Sidegrid.</p>
+		</div>
+		<div data-for="alerts" hidden>
+			<p>The number is for all displays. A press is for the alerts that this display shows, or for all of them.</p>
+		</div>
+		<div data-for="test" hidden>
+			<sdpi-item label="Alert">
+				<sdpi-select setting="test" datasource="tests" loading="…" placeholder="Choose an alert" hot-reload></sdpi-select>
+			</sdpi-item>
+		</div>
+		<div data-for="mute" hidden>
+			<sdpi-item label="For">
+				<sdpi-select setting="minutes" datasource="minutes" loading="…" placeholder="30 minutes" hot-reload></sdpi-select>
+			</sdpi-item>
+			<p>The alerts are muted on all displays.</p>
+		</div>
+		<div data-for="dim dim-dial" hidden>
+			<sdpi-item label="Dark, in %">
+				<sdpi-textfield setting="level" placeholder="30" pattern="\d{1,2}|100"></sdpi-textfield>
+			</sdpi-item>
+			<sdpi-item label="Bright, in %">
+				<sdpi-textfield setting="back" placeholder="100" pattern="\d{1,2}|100"></sdpi-textfield>
+			</sdpi-item>
+			<p>A press goes from the one to the other.</p>
+		</div>
+		<div data-for="agents" hidden>
+			<p>You answer an agent on a display or in Sidegrid. This key only says how many wait.</p>
+		</div>
+
+		<h1>Connection</h1>
+		<section id="connection" aria-live="polite">
+			<h2 id="title"></h2>
+			<p id="say"></p>
+			<div id="code" hidden></div>
+			<p id="how" hidden>
+				In Sidegrid, open <b>Screens</b>, press <b>Add a display</b>, then <b>A browser or another device</b>. Type this code, and
+				choose <b>A remote</b>.
+			</p>
+			<button id="let-in" type="button" hidden>Get a code</button>
+		</section>
+		<label for="address">Address of Sidegrid</label>
+		<input id="address" type="text" spellcheck="false" placeholder="http://127.0.0.1:3922" />
+		<p id="wrong" class="bad" hidden></p>
+		<p id="open" hidden>What goes to another PC isn't encrypted, and that includes the key of this remote. Only use it in a network you trust.</p>
+		<p>The connection is the same for all keys.</p>
+		<script src="settings.js"></script>
+	</body>
+</html>
