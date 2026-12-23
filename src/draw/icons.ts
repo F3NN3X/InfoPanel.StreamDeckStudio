@@ -1,7 +1,7 @@
 // Icons as pieces of a picture. All are from Lucide (ISC, and MIT for those from Feather: see ICONS-LICENSE.txt in the plugin's folder).
 
-import type { Icon } from "../told";
-import { FONT, escapeXml } from "../../../src/render/text";
+import type { Icon } from "../sidegrid/told";
+import { FONT, escapeXml } from "./text";
 import { OWN, PAGE } from "./icons-data";
 
 const LINES = 'fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';

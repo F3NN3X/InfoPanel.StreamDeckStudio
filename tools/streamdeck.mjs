@@ -5,7 +5,7 @@ import { ID } from "../src/id.ts";
 
 const build = path.join(import.meta.dirname, "../build");
 const folder = path.join(build, `${ID}.sdPlugin`);
-const cli = path.join(import.meta.dirname, "../../node_modules/@elgato/cli/bin/streamdeck.mjs");
+const cli = path.join(import.meta.dirname, "../node_modules/@elgato/cli/bin/streamdeck.mjs");
 const asked = {
 	validate: ["validate", folder, "--no-update-check"],
 	pack: ["pack", folder, "--output", build, "--force", "--no-update-check"],

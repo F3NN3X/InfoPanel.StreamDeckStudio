@@ -11,13 +11,13 @@ import streamDeck, {
 	type WillAppearEvent,
 	type WillDisappearEvent,
 } from "@elgato/streamdeck";
-import { truncate } from "../../../src/render/text";
-import { throttle, type Throttle } from "../../../src/throttle";
+import { truncate } from "../draw/text";
+import { throttle, type Throttle } from "../throttle";
 import { COLORS } from "../draw/face";
 import { asUrl, iconAlone, type Drawn } from "../draw/icons";
 import { ID } from "../id";
-import type { Link, Status } from "../link";
-import { chosen, type Display, type Told } from "../told";
+import type { Link, Status } from "../sidegrid/link";
+import { chosen, type Display, type Told } from "../sidegrid/told";
 import { brightnessOf, isDark, levels, TROUBLES, type Settings } from "./faces";
 
 const STEP = 5;

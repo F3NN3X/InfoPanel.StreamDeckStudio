@@ -1,6 +1,6 @@
 // What a key shows, and the picture of it: 144 by 144 px, in the colours of Sidegrid's own theme.
 
-import { fit, textEl, wrap } from "../../../src/render/text";
+import { fit, textEl, wrap } from "./text";
 import { iconAt, type Drawn } from "./icons";
 
 export const COLORS = {

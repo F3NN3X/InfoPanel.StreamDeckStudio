@@ -2,8 +2,8 @@
 
 import type { Face } from "../draw/face";
 import { has, type Drawn } from "../draw/icons";
-import type { Status } from "../link";
-import { chosen, mutedFor, pagesOf, turned, type Change, type Display, type Page, type Told } from "../told";
+import type { Status } from "../sidegrid/link";
+import { chosen, mutedFor, pagesOf, turned, type Change, type Display, type Page, type Told } from "../sidegrid/told";
 
 /** The settings of a key. Each kind uses some of them. */
 export type Settings = {

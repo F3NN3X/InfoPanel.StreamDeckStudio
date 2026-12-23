@@ -1,4 +1,4 @@
-// Makes src/draw/icons-data.ts and the plugin's pictures again: node sidegrid/tools/icons.mjs <the folder builtin/icons of Sidegrid>
+// Makes src/draw/icons-data.ts and the plugin's pictures again: node tools/icons.mjs <the folder builtin/icons of Sidegrid>
 // Both are in the repository, so this is only for when Sidegrid has other icons, or a key gets another one.
 import { copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";

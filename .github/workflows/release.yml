@@ -32,8 +32,9 @@ jobs:
     - name: Install dependencies
       run: npm ci
 
-    - name: Test
-      run: npm test
+    # The test needs Sidegrid's server, which isn't here. It runs on the PC before a release: README.md, "Work on it".
+    - name: Check types
+      run: npm run typecheck
 
     - name: Build Plugin
       run: npm run build
@@ -46,7 +47,7 @@ jobs:
       shell: pwsh
       run: |
         $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-        $manifest = Get-Content "com.f3nn3x.infopanel-studio.sdPlugin/manifest.json" -Raw | ConvertFrom-Json
+        $manifest = Get-Content "build/dev.themely.streamdeck.sdPlugin/manifest.json" -Raw | ConvertFrom-Json
         echo "package.json version: '$version', manifest Version: '$($manifest.Version)'"
         if ([string]::IsNullOrWhiteSpace($version)) {
             Write-Error "Could not find version in package.json"
@@ -72,13 +73,13 @@ jobs:
         }
 
     - name: Package Plugin
-      run: npm run pack -- --force --no-update-check
+      run: npm run pack
 
     - name: Upload artifact
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
       with:
-        name: com.f3nn3x.infopanel-studio-v${{ steps.get_version.outputs.VERSION }}
-        path: com.f3nn3x.infopanel-studio.streamDeckPlugin
+        name: dev.themely.streamdeck-v${{ steps.get_version.outputs.VERSION }}
+        path: build/dev.themely.streamdeck.streamDeckPlugin
 
     - name: Get Current Date
       id: get_date
@@ -101,7 +102,7 @@ jobs:
             }
         }
         $body = ($notes -join "`n").Trim()
-        if ([string]::IsNullOrWhiteSpace($body)) { $body = "InfoPanel Studio Stream Deck plugin v$version. Open the .streamDeckPlugin file to install." }
+        if ([string]::IsNullOrWhiteSpace($body)) { $body = "Themely for Stream Deck v$version. Open the .streamDeckPlugin file to install." }
         Set-Content -Path "release_notes.md" -Value $body
 
     - name: Upload release notes
@@ -121,7 +122,7 @@ jobs:
     - name: Download plugin
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
       with:
-        name: com.f3nn3x.infopanel-studio-v${{ needs.build.outputs.version }}
+        name: dev.themely.streamdeck-v${{ needs.build.outputs.version }}
 
     - name: Download release notes
       uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
@@ -131,7 +132,7 @@ jobs:
     - name: Create GitHub Release
       uses: softprops/action-gh-release@efb35369e0ad2afab669f228072c1b0d510eae64 # v3.0.3
       with:
-        files: com.f3nn3x.infopanel-studio.streamDeckPlugin
+        files: dev.themely.streamdeck.streamDeckPlugin
         body_path: release_notes.md
         name: "v${{ needs.build.outputs.version }} - ${{ needs.build.outputs.date }}"
         draft: false

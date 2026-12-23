@@ -1,21 +1,15 @@
 {
-  "name": "infopanel-streamdeck-studio",
-  "version": "0.3.0",
+  "name": "themely-streamdeck",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "icons": "node scripts/gen-icons.mjs",
-    "build": "npm run icons && rollup -c",
-    "watch": "npm run icons && rollup -c -w --watch.onEnd=\"streamdeck restart com.f3nn3x.infopanel-studio\"",
-    "test": "npm run icons && vitest run",
-    "typecheck": "npm run icons && tsc --noEmit && tsc --noEmit -p sidegrid",
-    "validate": "streamdeck validate com.f3nn3x.infopanel-studio.sdPlugin --no-update-check",
-    "pack": "streamdeck pack com.f3nn3x.infopanel-studio.sdPlugin",
-    "sidegrid:build": "rollup -c sidegrid/rollup.config.mjs",
-    "sidegrid:test": "npm run sidegrid:build && node --test sidegrid/tests/plugin.test.mjs",
-    "sidegrid:pictures": "node sidegrid/tools/pictures.mjs",
-    "sidegrid:validate": "node sidegrid/tools/streamdeck.mjs validate",
-    "sidegrid:pack": "node sidegrid/tools/streamdeck.mjs pack"
+    "typecheck": "tsc --noEmit",
+    "build": "rollup -c",
+    "test": "npm run build && node --test tests/plugin.test.mjs",
+    "pictures": "node tools/pictures.mjs",
+    "validate": "node tools/streamdeck.mjs validate",
+    "pack": "node tools/streamdeck.mjs pack"
   },
   "devDependencies": {
     "@elgato/cli": "^1.10.2",
@@ -29,7 +23,6 @@
     "rollup": "^4.64.6",
     "tslib": "^2.8.1",
     "typescript": "^5.9.3",
-    "vitest": "^5.0.4",
     "ws": "^8.22.0"
   },
   "dependencies": {

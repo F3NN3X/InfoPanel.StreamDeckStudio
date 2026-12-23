@@ -1,4 +1,4 @@
-// Every key in every state on one sheet, sidegrid/build/keys.html, to look at: npm run sidegrid:pictures
+// Every key in every state on one sheet, build/keys.html, to look at: npm run pictures
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -107,4 +107,4 @@ const cells = [
 const style =
 	"body{margin:16px;background:#2b2b2b;color:#ddd;font:12px/1.35 Segoe UI;display:grid;grid-template-columns:repeat(9,144px);gap:14px}figure{margin:0}svg{display:block;border-radius:16px}figcaption{margin-top:5px}";
 writeFileSync(path.join(build, "keys.html"), `<!doctype html><meta charset="utf-8"><title>Keys</title><style>${style}</style>${cells.join("\n")}\n`);
-console.log(`${cells.length} keys in sidegrid/build/keys.html`);
+console.log(`${cells.length} keys in build/keys.html`);

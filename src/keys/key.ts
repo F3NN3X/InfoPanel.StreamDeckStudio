@@ -11,7 +11,7 @@ import streamDeck, {
 import { draw } from "../draw/face";
 import { asUrl } from "../draw/icons";
 import { ID } from "../id";
-import type { Link } from "../link";
+import type { Link } from "../sidegrid/link";
 import { faceOf, isAt, look, type Kind, type Settings } from "./faces";
 
 interface Seen {

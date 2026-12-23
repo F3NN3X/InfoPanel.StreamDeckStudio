@@ -18,7 +18,7 @@ export const MANIFEST = {
 	Name: NAME,
 	Version: `${VERSION}.0`,
 	Author: "Themely",
-	Description: "Controls what your Sidegrid displays show: pages, screens, brightness and alerts. For Sidegrid 2.0 or later.",
+	Description: "Controls what your Sidegrid displays show: pages, screens, brightness and alerts. Works with Sidegrid 2.0 or later.",
 	Category: NAME,
 	CategoryIcon: "imgs/plugin/category",
 	Icon: "imgs/plugin/plugin",

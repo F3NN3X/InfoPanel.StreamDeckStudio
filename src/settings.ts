@@ -1,10 +1,10 @@
 // What the settings of a key are told and what they ask: the lists to choose from, the address, and the code.
 
 import streamDeck from "@elgato/streamdeck";
-import { addressOf, isOpenOnNetwork } from "./address";
+import { addressOf, isOpenOnNetwork } from "./sidegrid/address";
 import type { Settings } from "./keys/faces";
-import type { Link } from "./link";
-import { chosen, pagesOf, type Told } from "./told";
+import type { Link } from "./sidegrid/link";
+import { chosen, pagesOf, type Told } from "./sidegrid/told";
 
 type Item = { label: string; value: string };
 

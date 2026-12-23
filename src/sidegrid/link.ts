@@ -1,6 +1,5 @@
 // The way to Sidegrid: one live connection for all keys, what they change, and being let in with a code.
 
-import { backoffDelay } from "../../src/sse";
 import { atPort, placeOf, USUAL } from "./address";
 import { Events, type Said } from "./events";
 import { mutedFor, toldOf, type Change, type Told } from "./told";
@@ -30,6 +29,8 @@ const ANSWERS = 10_000;
 const CHANGES = 5000;
 const LOOKS = 1500;
 const MINUTE = 60_000;
+const FIRST_PAUSE = 1000;
+const LONGEST_PAUSE = 30_000;
 /** What can stand in a header, so no error ever has the key in it. */
 const KEY = /^[\w.~+/=-]{8,512}$/;
 
@@ -38,6 +39,10 @@ const STRANGE = "Something answers there, but not as Sidegrid 2 does.";
 const AS_DISPLAY = 'It was let in as a display. Remove that display in Sidegrid, ask for another code, and choose "A remote".';
 
 const bearer = (key: string) => ({ Authorization: `Bearer ${key}` });
+
+/** The pause before the next look: twice as long each time, and never quite the same. */
+const backoffDelay = (tries: number): number =>
+	Math.round(Math.min(LONGEST_PAUSE, FIRST_PAUSE * 2 ** Math.min(tries, 5)) * (0.8 + 0.2 * Math.random()));
 
 /** The reason in an answer that isn't good. */
 async function whyNot(answer: Response): Promise<{ code?: string; say: string }> {
