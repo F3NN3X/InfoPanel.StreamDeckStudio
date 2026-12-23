@@ -97,10 +97,16 @@ export class Values implements Readings {
 	/** What the connection tells. */
 	hear(data: string): void {
 		const { values } = JSON.parse(data) as { values?: Record<string, unknown> };
-		for (const [name, value] of Object.entries(values ?? {})) this.now.set(name, value);
+		let isNew = false;
+		for (const [name, value] of Object.entries(values ?? {})) {
+			// Sidegrid lists some only once it has read them. One that is never listed is looked for when it comes, and not each time.
+			const comes = value !== null && (this.now.get(name) ?? null) === null;
+			isNew ||= comes && !this.list.some((one) => one.name === name);
+			this.now.set(name, value);
+		}
 		for (const listener of this.listeners) listener();
 		// That is also how it looks when it may not read them any more, and the other way round when it may again.
-		if (this.trouble || [...this.now.values()].every((value) => value === null)) this.lookAgain();
+		if (isNew || this.trouble || [...this.now.values()].every((value) => value === null)) this.lookAgain();
 	}
 
 	private get names(): string[] {

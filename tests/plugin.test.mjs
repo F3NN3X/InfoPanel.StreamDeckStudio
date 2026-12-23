@@ -288,7 +288,7 @@ test("it goes on asking where its key is not known for a while", { timeout: 60_0
 
 /** A made-up server that gives values, and writes down what it is asked. `gives`: whether it is new enough for them. */
 async function givesValues(told, gives = true) {
-	const made = { asked: [], most: 0, lines: 0, now: {}, list: [] };
+	const made = { asked: [], looks: 0, most: 0, lines: 0, now: {}, list: [] };
 	let waiting = 0;
 	let live;
 	const say = (event, data) => live.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
@@ -306,6 +306,7 @@ async function givesValues(told, gives = true) {
 			return say("state", told);
 		}
 		if (!gives) return no(404, "missing");
+		if (request.url === "/api/control/values") made.looks++;
 		if (request.url === "/api/control/values") return answer.writeHead(200).end(JSON.stringify({ values: made.list }));
 		let body = "";
 		for await (const piece of request) body += piece;
@@ -364,6 +365,20 @@ test("only the values of keys that are seen are asked for, all at once, and agai
 		await asks("line-1", ["cpu.load", "net.down", "washer"]);
 		await deck.shows("washer", "washer rinsing");
 		assert.equal(made.most, 1, "one request at a time");
+
+		// Sidegrid lists some only once it has read them.
+		deck.put("disk", "value", { value: "disk.read" });
+		await deck.shows("disk", "No value now disk.read");
+		made.list.push({ name: "disk.read", title: "Disk", from: "This PC", type: "number", unit: "B/s" });
+		made.tell({ "disk.read": 4_500_000 });
+		await deck.shows("disk", "Disk 4.5 MB/s");
+		// One that is never listed doesn't have the list read each time, and a sign that no picture can hold is left out.
+		const { looks } = made;
+		for (const word of ["spin", "dry", "do\u0001ne"]) made.tell({ washer: word });
+		await deck.shows("washer", "washer done");
+		assert.equal(made.looks, looks);
+		deck.take("disk");
+		await asks("line-1", ["cpu.load", "net.down", "washer"]);
 
 		made.end();
 		await asks("line-2", ["cpu.load", "net.down", "washer"]);
