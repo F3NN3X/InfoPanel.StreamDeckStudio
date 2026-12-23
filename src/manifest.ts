@@ -41,6 +41,7 @@ export const MANIFEST = {
 		key("dim", "Dim", "Goes between dark and bright. The key says how bright the display is."),
 		key("island", "Island", "Shows or hides the island."),
 		key("agents", "Agents", "How many requests of coding agents wait for an answer. A press does nothing."),
+		key("value", "Value", "Shows one value, such as the temperature of the processor, and follows it."),
 		{
 			...key("dim-dial", "Brightness", "Turn the dial to change how bright a display is."),
 			Controllers: ["Encoder"],

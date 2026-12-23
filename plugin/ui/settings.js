@@ -19,7 +19,7 @@ const SAYS = {
 /** The address as it was last told. One that is being typed is only written over when this is another one. */
 let known;
 
-function show({ address, status, why, waiting, trouble, wrong, isOpen }) {
+function show({ address, status, why, waiting, trouble, wrong, values, isOpen }) {
 	at("connection").dataset.status = status;
 	at("title").textContent = waiting ? `Type this code in Sidegrid on ${waiting.pc}` : TITLES[status];
 	const gone = `${why} Start Sidegrid, or correct the address below. The keys look for it again and again by themselves.`;
@@ -33,6 +33,7 @@ function show({ address, status, why, waiting, trouble, wrong, isOpen }) {
 	at("wrong").textContent = wrong ?? "";
 	at("wrong").hidden = !wrong;
 	at("open").hidden = !isOpen;
+	for (const id of ["refused", "old"]) at(id).hidden = status !== "here" || values !== id;
 	if (address !== known) at("address").value = address;
 	known = address;
 }
@@ -47,6 +48,14 @@ at("let-in").addEventListener("click", () => {
 	void ask("let-in");
 });
 at("address").addEventListener("change", () => void ask("address", { address: at("address").value }));
+
+// A value is chosen from the list or typed: one setting with two parts, and the library doesn't tell the one of the other.
+const parts = document.querySelectorAll('[setting="value"]');
+for (const part of parts) {
+	part.addEventListener("valuechange", () => {
+		for (const other of parts) other.value = part.value;
+	});
+}
 
 void streamDeckClient.getConnectionInfo().then(({ actionInfo }) => {
 	const kind = actionInfo.action.split(".").at(-1);

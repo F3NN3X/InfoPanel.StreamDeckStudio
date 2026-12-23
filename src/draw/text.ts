@@ -5,8 +5,11 @@ export const FONT = "Segoe UI, Helvetica, Arial, sans-serif";
 /** Average glyph width relative to the font size for FONT in bold. */
 const GLYPH_WIDTH = 0.58;
 
+/** What no picture can hold, not even escaped. */
+const CONTROL = /[\x00-\x08\x0B\x0C\x0E-\x1F]/g;
+
 export function escapeXml(text: string): string {
-	return text.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]!);
+	return text.replace(CONTROL, "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&apos;" })[c]!);
 }
 
 /** Cut to `max` characters with an ellipsis. */

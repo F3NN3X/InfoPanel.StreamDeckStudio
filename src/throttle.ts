@@ -6,7 +6,7 @@ export interface Throttle {
 	cancel(): void;
 }
 
-export function throttle(gap: number, now: () => number = Date.now): Throttle {
+export function throttle(gap: number, now: () => number = () => performance.now()): Throttle {
 	let last = Number.NEGATIVE_INFINITY;
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let pending: (() => void) | undefined;

@@ -1,9 +1,11 @@
 // What each key shows and what a press sends, from what Sidegrid tells. Nothing here talks to anybody.
 
-import type { Face } from "../draw/face";
+import type { Face, Reading } from "../draw/face";
 import { has, type Drawn } from "../draw/icons";
 import type { Status } from "../sidegrid/link";
 import { chosen, mutedFor, pagesOf, turned, type Change, type Display, type Page, type Told } from "../sidegrid/told";
+import { isName, type Readings, type Trouble } from "../sidegrid/values";
+import { isNumber, written } from "../sidegrid/written";
 
 /** The settings of a key. Each kind uses some of them. */
 export type Settings = {
@@ -17,6 +19,14 @@ export type Settings = {
 	minutes?: string | number;
 	level?: string | number;
 	back?: string | number;
+	/** The name of a value. */
+	value?: string;
+	/** The user's own title for it. */
+	title?: string;
+	decimals?: string | number;
+	/** Where the bar of a value begins and ends. Without an end there is none. */
+	low?: string | number;
+	high?: string | number;
 };
 
 /** What a key is about, once there is a display. */
@@ -24,13 +34,17 @@ export interface At {
 	told: Told;
 	displays: Display[];
 	settings: Settings;
+	values: Readings;
 }
 
 export interface Kind {
 	id: string;
 	/** It is about displays, so one has to be there. */
 	needsDisplay: boolean;
-	face(at: At): Face;
+	/** Undefined: it isn't known yet, so the key keeps its picture. */
+	face(at: At): Face | Reading | undefined;
+	/** The name of the value it is for, or nothing when none is chosen. */
+	wants?(settings: Settings): string;
 	/** What a press sends. Undefined: it can't do anything now. `nothing`: a press never does anything. */
 	press(at: At): Change | "nothing" | undefined;
 	/** Its face doesn't show that it was done, so the key says so. */
@@ -48,10 +62,12 @@ export const TROUBLES: Record<Exclude<Status, "starting" | "here">, Face> = {
 const choose = (icon: Drawn, what: string): Face => ({ icon, text: `Choose ${what}`, small: SEE, tone: "off" });
 const missing = (icon: Drawn, what: string): Face => ({ icon, text: what, tone: "off" });
 
-const number = (value: string | number | undefined, usual: number): number => {
-	const given = value === undefined || value === "" ? Number.NaN : Number(value);
-	return Number.isFinite(given) ? Math.min(100, Math.max(0, given)) : usual;
+const typed = (value: string | number | undefined): number | undefined => {
+	const text = String(value ?? "").trim().replace(",", ".");
+	return text !== "" && Number.isFinite(Number(text)) ? Number(text) : undefined;
 };
+
+const number = (value: string | number | undefined, usual: number): number => Math.min(100, Math.max(0, typed(value) ?? usual));
 
 export const levels = ({ level, back }: Settings) => {
 	const dark = Math.min(99, number(level, 30));
@@ -214,25 +230,66 @@ const agents: Kind = {
 	press: () => "nothing",
 };
 
-export const KINDS: Kind[] = [page, turn("next"), turn("back"), screen, lock, alerts, test, mute, reload, dim, island, agents];
+const NO_VALUES: Record<Trouble, Face> = {
+	refused: { icon: "key", text: "May not read values", small: SEE },
+	old: { icon: "gone", text: "Sidegrid is too old", small: SEE, tone: "off" },
+};
+
+const wanted = ({ value: name }: Settings): string => name?.trim() ?? "";
+
+/** How full the bar is, from 0 to 1. */
+function filled(now: number, { low, high }: Settings): number | undefined {
+	const [from, to] = [typed(low) ?? 0, typed(high)];
+	return to === undefined || to <= from ? undefined : Math.min(1, Math.max(0, (now - from) / (to - from)));
+}
+
+const value: Kind = {
+	id: "value",
+	needsDisplay: false,
+	wants: wanted,
+	face({ settings, values }) {
+		const name = wanted(settings);
+		if (!name) return choose("value", "a value");
+		if (values.trouble) return NO_VALUES[values.trouble];
+		if (!isName(name)) return { icon: "value", text: "Not a name", small: SEE, tone: "off" };
+		const now = values.now.get(name);
+		if (now === undefined) return undefined;
+		const about = values.list.find((one) => one.name === name);
+		const title = settings.title?.trim() || about?.title || name;
+		if (now === null) return { icon: "value", text: "No value now", small: title, tone: "off" };
+		const decimals = typed(settings.decimals);
+		const { text, unit } = written(now, about, decimals === undefined ? undefined : Math.min(6, Math.max(0, Math.round(decimals))));
+		return { title, value: text, unit, bar: isNumber(now, about) ? filled(now, settings) : undefined };
+	},
+	press: ({ settings }) => (settings.page ? { page: settings.page } : "nothing"),
+};
+
+export const KINDS: Kind[] = [page, turn("next"), turn("back"), screen, lock, alerts, test, mute, reload, dim, island, agents, value];
 
 /** What a key with these settings is about now, or what it shows when that isn't there. */
-export function look(kind: Kind, told: Told, settings: Settings): At | Face {
+export function look(kind: Kind, told: Told, settings: Settings, values: Readings): At | Face {
 	const displays = chosen(told, settings.display);
 	if (settings.display && displays.length === 0) return missing("screen", "Display is gone");
 	if (kind.needsDisplay && displays.length === 0) return missing("screen", "No display");
-	return { told, displays, settings };
+	return { told, displays, settings, values };
 }
 
 export const isAt = (seen: At | Face): seen is At => "told" in seen;
 
 /** The face of a key. Undefined: nothing is known yet, so it keeps its picture. */
-export function faceOf(kind: Kind, status: Status, told: Told | undefined, settings: Settings): Face | undefined {
+export function faceOf(
+	kind: Kind,
+	status: Status,
+	told: Told | undefined,
+	settings: Settings,
+	values: Readings,
+): Face | Reading | undefined {
 	if (status !== "here") return status === "starting" ? undefined : TROUBLES[status];
 	if (!told) return undefined;
-	const at = look(kind, told, settings);
+	const at = look(kind, told, settings, values);
 	if (!isAt(at)) return at;
 	const face = kind.face(at);
+	if (!face || "value" in face) return face;
 	// With several displays, it says which one it is for.
 	const small = settings.display && told.displays.length > 1 ? at.displays[0]?.title : undefined;
 	return { small, ...face };

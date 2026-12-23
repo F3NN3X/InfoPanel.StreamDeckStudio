@@ -47,7 +47,11 @@ const on = (more) => ({ ...told, displays: [{ ...desk, ...more }] });
 const two = { ...told, displays: [desk, { ...desk, id: "tablet", title: "Kitchen tablet", brightness: 40 }] };
 const muted = (minutes) => ({ ...told, muted: Date.now() + minutes * 60_000 - 500 });
 
-/** The key, what the state is called, its settings, and what is told. */
+const of = (name, title, now, more) => ({ list: [{ name, title, from: "This PC", type: "number", ...more }], now: new Map([[name, now]]) });
+const temp = (now) => of("cpu.temp", "Processor temperature", now, { unit: "°C" });
+const NONE = { list: [], now: new Map() };
+
+/** The key, what the state is called, its settings, what is told, and the values. */
 const STATES = [
 	["page", "shown now", { page: "pc" }],
 	["page", "not shown", { page: "game" }],
@@ -95,14 +99,31 @@ const STATES = [
 	["agents", "none", {}],
 	["agents", "one", {}, { ...told, agents: 1 }],
 	["agents", "many", {}, { ...told, agents: 12 }],
+	["value", "a number", { value: "cpu.temp" }, told, temp(61.5)],
+	["value", "own title, decimals, bar", { value: "cpu.temp", title: "CPU", decimals: "1", high: "100" }, told, temp(61.5)],
+	["value", "with a bar", { value: "cpu.temp", low: "20", high: "90" }, told, temp(38)],
+	["value", "per cent", { value: "cpu.load", high: "100" }, told, of("cpu.load", "CPU load", 100, { unit: "%" })],
+	["value", "large", { value: "net.down" }, told, of("net.down", "Download", 12_345_678, { unit: "B/s" })],
+	["value", "no unit", { value: "steps" }, told, of("steps", "Steps", 12_345)],
+	["value", "on", { value: "obs.recording" }, told, of("obs.recording", "Recording", true, { type: "bool" })],
+	["value", "off", { value: "obs.recording" }, told, of("obs.recording", "Recording", false, { type: "bool" })],
+	["value", "a word", { value: "washer" }, told, of("washer", "Washing machine", "rinsing", { type: "word" })],
+	["value", "a text", { value: "song" }, told, of("song", "Song", "The long and winding road", { type: "text" })],
+	["value", "a list", { value: "services" }, told, of("services", "Services", [1, 2, 3, 4], { type: "list" })],
+	["value", "not in the list", { value: "ping.nas.ms" }, told, { list: [], now: new Map([["ping.nas.ms", 4.2]]) }],
+	["value", "nothing chosen", {}],
+	["value", "null", { value: "cpu.temp" }, told, temp(null)],
+	["value", "no name", { value: "cpu temp" }],
+	["value", "refused", { value: "cpu.temp" }, told, { ...NONE, trouble: "refused" }],
+	["value", "old Sidegrid", { value: "cpu.temp" }, told, { ...NONE, trouble: "old" }],
 	["lock", "display deleted", { display: "gone" }],
 	["lock", "no display at all", {}, { ...told, displays: [] }],
 ];
 const kind = (id) => KINDS.find((one) => one.id === id);
 const cell = (face, name, state) => `<figure>${draw(face)}<figcaption><b>${name}</b><br>${state}</figcaption></figure>`;
 const cells = [
-	...["not-let-in", "away", "gone"].map((status) => cell(faceOf(kind("page"), status, told, {}), "any key", status)),
-	...STATES.map(([id, state, settings, now = told]) => cell(faceOf(kind(id), "here", now, settings), id, state)),
+	...["not-let-in", "away", "gone"].map((status) => cell(faceOf(kind("page"), status, told, {}, NONE), "any key", status)),
+	...STATES.map(([id, state, settings, now = told, values = NONE]) => cell(faceOf(kind(id), "here", now, settings, values), id, state)),
 ];
 const style =
 	"body{margin:16px;background:#2b2b2b;color:#ddd;font:12px/1.35 Segoe UI;display:grid;grid-template-columns:repeat(9,144px);gap:14px}figure{margin:0}svg{display:block;border-radius:16px}figcaption{margin-top:5px}";

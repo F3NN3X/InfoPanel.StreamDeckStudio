@@ -45,6 +45,7 @@ const NAMES = {
 	bright: "sun",
 	island: "rectangle-ellipsis",
 	agents: "bot",
+	value: "gauge",
 };
 const OWN = Object.fromEntries(Object.entries(NAMES).map(([own, name]) => [own, inside(path.join(lucide, `${name}.svg`))]));
 
@@ -70,6 +71,7 @@ const ACTIONS = {
 	"dim-dial": "bright",
 	island: "island",
 	agents: "agents",
+	value: "value",
 };
 const LINES = 'fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
 const imgs = path.join(here, "plugin/imgs/actions");

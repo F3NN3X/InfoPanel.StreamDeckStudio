@@ -93,7 +93,10 @@ export class Deck {
 		if (event === "getGlobalSettings") this.#say("plugin", { event: "didReceiveGlobalSettings", id, payload: { settings: this.global } });
 		else if (event === "setGlobalSettings") this.global = payload;
 		else if (event === "getSettings") this.#send("didReceiveSettings", context, { id, payload: this.#payload(context) });
-		else if (event === "setImage") key.image = decodeURIComponent(payload.image);
+		else if (event === "setImage") {
+			// Another key can be gone when its last picture comes.
+			if (key) Object.assign(key, { image: decodeURIComponent(payload.image), draws: (key.draws ?? 0) + 1 });
+		}
 		else if (event === "setFeedback") key.strip = payload;
 		else if (event === "showAlert" || event === "showOk") key[event] = (key[event] ?? 0) + 1;
 		else if (event === "sendToPropertyInspector") {
@@ -108,6 +111,12 @@ export class Deck {
 	put(name, kind, settings = {}) {
 		this.keys.set(name, { kind, settings });
 		this.#appear(name);
+	}
+
+	/** Takes it away again, as another page of the deck does. */
+	take(name) {
+		this.#send("willDisappear", name, { payload: this.#payload(name) });
+		this.keys.delete(name);
 	}
 
 	/** Somebody chose this in the settings of the key. */

@@ -39,6 +39,7 @@ To end it, press **Send away** beside the remote, under **Screens** in Sidegrid.
 | Dim | How bright it is | Goes between dark and bright. You choose how much both are |
 | Island | Whether the island is shown | Shows or hides it |
 | Agents | How many requests of coding agents wait | Nothing. You answer them on a display, or in Sidegrid |
+| Value | One value of Sidegrid, such as the temperature of the processor | Nothing, or opens a page that you choose |
 
 On a Stream Deck +, **Brightness** is a dial: turn it to change how bright a display is, and press it to go between dark and bright.
 For all displays, turning it makes them all as bright as each other.
@@ -46,12 +47,20 @@ For all displays, turning it makes them all as bright as each other.
 Most keys can be for one display or for all. With several displays, a key says which one it is for. A small lock in the corner says
 that the page is locked, so a press can't turn it. A yellow sign after a press says that it couldn't be done.
 
+**Value** needs one more switch, as a remote reads no values until you let it: in Sidegrid, under **Screens**, switch on **May read
+values** beside the remote. Then choose a value in the settings of the key. A few aren't in the list, such as `ping.nas.ms`: type the
+exact name of such a one. You can give it a title of your own, say how many decimals it has, and with a highest it gets a small bar.
+
 ## When a key can't do anything
 
 | The key says | What it means | What to do |
 | --- | --- | --- |
 | Not let in | Sidegrid doesn't know this Stream Deck yet | Get a code in the settings of the key |
 | Sent away | Somebody sent the remote away in Sidegrid | Get a new code, if you want it back |
+| May not read values | Sidegrid lets this remote read no values | Switch on **May read values** beside the remote in Sidegrid, under **Screens**. The key follows within a few seconds |
+| No value now | Sidegrid knows no value by this name at the moment, or it is private | Nothing, if it comes and goes. Else choose another one, or correct its name |
+| Not a name | What was typed can't be the name of a value | Correct it: a name has no spaces and no stars |
+| Sidegrid is too old | This Sidegrid gives no values to a key | Update Sidegrid. The other keys work as they did |
 | No Sidegrid | Nobody answers at the address | Start Sidegrid, or correct the address in the settings of the key. The keys come back by themselves |
 
 ## What it knows, and where that goes
@@ -62,8 +71,10 @@ that the page is locked, so a press can't turn it. A yellow sign after a press s
 - The key is never written in a log.
 - The plugin talks only to the address in its settings. When Sidegrid moves to another port of the same PC, it follows.
 - What goes to another PC isn't encrypted, and that includes the key. Only do that in a network you trust.
-- It is told what your displays, pages, screens and alerts are called, and how many alerts and agents wait. It is told no values, no
+- It is told what your displays, pages, screens and alerts are called, and how many alerts and agents wait. It is told no
   text of an alert, and nothing that an agent asks.
+- It is told values only when you switch that on, and then it asks only which there are, and for those that a key shows at that
+  moment. Sidegrid never gives it a private one.
 
 ## Work on it
 
@@ -82,7 +93,7 @@ Stream Deck app nor the Sidegrid of this PC. Building needs Node 22.18 or newer.
 
 - `src/id.ts`: the id, the name and the version. The manifest, the folder and the program take them from here. **The id never
   changes.**
-- `src/sidegrid/`: all that is Sidegrid's own: the connection, being let in, and what it tells. What it speaks is in Sidegrid's
+- `src/sidegrid/`: all that is Sidegrid's own: the connection, being let in, what it tells, its values and how they are written. What it speaks is in Sidegrid's
   `docs/formats/guide-remotes.md`. Another program gets a folder beside it.
 - `src/keys/faces.ts`: what each key shows and sends. `src/draw/`: how that is drawn.
 - `plugin/`: the settings page and the pictures.
