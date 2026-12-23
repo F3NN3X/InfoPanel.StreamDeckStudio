@@ -17,9 +17,9 @@ Keys are drawn in Studio's own theme colours with its page icons. Changes per ve
 
 ## Install
 
-1. Download `com.f3nn3x.infopanel-studio.streamDeckPlugin` from the
+1. Download `com.f3nn3x.infopanel-studio.streamDeckPlugin` from
    [its last release, 0.3.0](https://github.com/F3NN3X/themely-streamdeck/releases/download/v0.3.0/com.f3nn3x.infopanel-studio.streamDeckPlugin)
-   and double-click it; the Stream Deck app installs it. Installing a newer release updates it in place.
+   and double-click it; the Stream Deck app installs it.
 2. Drag the actions from the **InfoPanel Studio** category onto keys (or the dial).
 3. In any action's property inspector, **Connection** sets the server addresses. They are global: every action
    shares them, so set them once.
@@ -129,7 +129,7 @@ send `Content-Type: application/json` and `X-Dashboard-Control: 1`.
 
 ## Develop
 
-To run from source, build once and link the plugin folder into the Stream Deck app (remove an installed release
+Run these in this folder, `old`. To run from source, build once and link the plugin folder into the Stream Deck app (remove an installed release
 first; both use the same plugin UUID):
 
 ```
@@ -162,15 +162,3 @@ Layout:
   (sdpi-components v4, vendored in `ui/`).
 
 The action icons and plugin/category images are simple placeholders drawn from lucide.
-
-## Releasing
-
-1. Bump `version` in `package.json` (and `package-lock.json`, e.g. `npm version X.Y.Z --no-git-tag-version`) and
-   `Version` in `com.f3nn3x.infopanel-studio.sdPlugin/manifest.json` (Stream Deck format, `X.Y.Z.0`).
-2. Move the `## [Unreleased]` entries in `CHANGELOG.md` under `## [X.Y.Z]`; that section becomes the release notes.
-3. Merge to `main`, then push a tag: `git tag vX.Y.Z && git push origin vX.Y.Z`.
-
-The *Release Build* workflow (`.github/workflows/release.yml`) tests, builds, validates and packs the plugin in a
-read-only job and checks that the tag matches `package.json`; a separate release job, the only one with write access,
-publishes `com.f3nn3x.infopanel-studio.streamDeckPlugin` to the GitHub release. Run it manually
-(workflow_dispatch) to build without releasing. Actions are pinned to commit SHAs; Dependabot proposes updates.

@@ -42,7 +42,7 @@ const bearer = (key: string) => ({ Authorization: `Bearer ${key}` });
 
 /** The pause before the next look: twice as long each time, and never quite the same. */
 const backoffDelay = (tries: number): number =>
-	Math.round(Math.min(LONGEST_PAUSE, FIRST_PAUSE * 2 ** Math.min(tries, 5)) * (0.8 + 0.2 * Math.random()));
+	Math.round(Math.min(LONGEST_PAUSE, FIRST_PAUSE * 2 ** Math.min(tries, 5) * (1 + 0.2 * Math.random())));
 
 /** The reason in an answer that isn't good. */
 async function whyNot(answer: Response): Promise<{ code?: string; say: string }> {

@@ -89,4 +89,12 @@ Stream Deck app nor the Sidegrid of this PC. Building needs Node 22.18 or newer.
 - `old/`: the plugin for InfoPanel Studio and Sidegrid before 2.0. It gets no new versions.
 
 The icons are from [Lucide](https://lucide.dev), the same that Sidegrid uses: ISC, and MIT for those from Feather
-(`plugin/ICONS-LICENSE.txt`). The settings use Elgato's `sdpi-components`.
+(`plugin/ICONS-LICENSE.txt`). The settings use Elgato's `sdpi-components`
+(`plugin/ui/SDPI-LICENSE.txt`).
+
+### A release
+
+1. Run `npm test` on a PC with Sidegrid's server. GitHub can't.
+2. The same version in `src/id.ts`, `package.json` and `package-lock.json`, and `[Unreleased]` in `CHANGELOG.md` becomes `[X.Y.Z]`:
+   that part is what the release says.
+3. Merge it, then push the tag `vX.Y.Z`. Only a tag releases. The workflow run by hand only builds.
