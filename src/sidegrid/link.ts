@@ -37,7 +37,7 @@ const KEY = /^[\w.~+/=-]{8,512}$/;
 
 const NO_ANSWER = "Sidegrid doesn't answer.";
 const STRANGE = "Something answers there, but not as Sidegrid 2 does.";
-const AS_DISPLAY = 'It was let in as a display. Remove that display in Sidegrid, ask for another code, and choose "A remote".';
+const AS_DISPLAY = 'It was let in as a display. Remove that display in Sidegrid, get another code, and press "Connect a Stream Deck or another remote".';
 
 const bearer = (key: string) => ({ Authorization: `Bearer ${key}` });
 

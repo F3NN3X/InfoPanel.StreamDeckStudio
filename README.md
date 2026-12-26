@@ -19,8 +19,8 @@ Sidegrid only obeys a Stream Deck that you let in. You do this once, for all key
 1. Put any key from **Themely** on your Stream Deck, and click it to see its settings.
 2. If Sidegrid runs on another PC, type its address there. Switch on "Let other devices connect" in Sidegrid first.
 3. Press **Get a code**.
-4. In Sidegrid, open **Screens**, press **Add a display**, then **A browser or another device**. Type the code, choose **A remote**,
-   and press **Let in**.
+4. In Sidegrid, open **Screens**, press **Connect a Stream Deck or another remote**, type the code, and press
+   **Let in**. Your displays and screens stay as they are.
 
 To end it, press **Send away** beside the remote, under **Screens** in Sidegrid.
 
